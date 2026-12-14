@@ -10,7 +10,39 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="app">
+  <!-- Sign in / first-run setup. Shown until the API accepts a token. -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-card">
+      <h1 class="auth-title">💰 مدير فلوسي</h1>
+      <p class="auth-hint" id="auth-hint">سجّل الدخول للمتابعة</p>
+
+      <form id="login-form" class="auth-form">
+        <label for="login-username">اسم المستخدم</label>
+        <input id="login-username" autocomplete="username" required>
+        <label for="login-password">كلمة السر</label>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+        <button type="submit" class="btn btn-primary">دخول</button>
+      </form>
+
+      <form id="setup-form" class="auth-form hidden">
+        <p class="auth-hint">
+          أول تشغيل: انسخ الرمز من نافذة التشغيل (أو من
+          <code>database/.setup_token</code>) ثم أنشئ الحساب.
+        </p>
+        <label for="setup-token">رمز التهيئة</label>
+        <input id="setup-token" autocomplete="off" required>
+        <label for="setup-username">اسم المستخدم</label>
+        <input id="setup-username" autocomplete="username" required minlength="3">
+        <label for="setup-password">كلمة السر (8 أحرف على الأقل)</label>
+        <input id="setup-password" type="password" autocomplete="new-password" required minlength="8">
+        <button type="submit" class="btn btn-primary">إنشاء الحساب</button>
+      </form>
+
+      <p class="auth-error hidden" id="auth-error"></p>
+    </div>
+  </div>
+
+  <div id="app" class="hidden">
     <header class="app-header">
       <h1>💰 مدير فلوسي</h1>
       <div class="header-actions">

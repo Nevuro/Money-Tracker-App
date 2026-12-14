@@ -800,3 +800,91 @@ body {
   .header-actions { width: 100%; justify-content: center; }
   .summary-section { grid-template-columns: 1fr; }
 }
+/* --- Sign in / first-run setup ------------------------------------------- */
+.auth-screen {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--bg, #f6f4ef);
+  z-index: 200;
+}
+
+.auth-screen.hidden {
+  display: none;
+}
+
+.auth-card {
+  width: min(420px, calc(100vw - 2rem));
+  padding: 1.75rem;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.12);
+}
+
+.auth-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.auth-hint {
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: #6b6b6b;
+  text-align: center;
+}
+
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.auth-form label {
+  font-size: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.auth-form input {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #d8d4cc;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.auth-form button {
+  margin-top: 1rem;
+}
+
+.auth-error {
+  margin: 0.9rem 0 0;
+  color: #c0392b;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.auth-error.hidden {
+  display: none;
+}
+
+/* Only the form for the current mode is visible. */
+.auth-form.hidden,
+.auth-hint.hidden {
+  display: none;
+}
+
+/* The header styles h1 and labels for a dark bar; inside the card they sit on
+   white, so the colours are set here rather than inherited. */
+.auth-card h1,
+.auth-card label,
+.auth-form label {
+  color: #2b2b2b;
+}
+
+.auth-form input {
+  color: #1f1f1f;
+  background: #fff;
+}

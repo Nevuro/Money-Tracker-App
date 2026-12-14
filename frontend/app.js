@@ -1,4 +1,10 @@
-const API_BASE = "http://localhost:8000/api";
+// Same origin: the API serves this page, so this also works over the LAN and
+// from 127.0.0.1 as well as localhost.
+const API_BASE = "/api";
+// /token, /setup and /auth/status sit at the root, like the OAuth2 password flow.
+const AUTH_BASE = "";
+const TOKEN_KEY = "mt_token";
+let authToken = localStorage.getItem(TOKEN_KEY) || "";
 
 let categories = [];
 let budgets = [];
@@ -14,15 +20,97 @@ const hide = (el) => el.classList.add("hidden");
 async function api(path, opts = {}) {
   const url = `${API_BASE}${path}`;
   const headers = { ...opts.headers };
+  if (authToken) headers["Authorization"] = "Bearer " + authToken;
   if (opts.body && !(opts.body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
     opts.body = JSON.stringify(opts.body);
   }
   const res = await fetch(url, { ...opts, headers });
+  if (res.status === 401) {
+    // The token expired or the account changed: back to the sign-in screen.
+    setToken("");
+    showAuth("login", "انتهت الجلسة، سجّل الدخول من جديد");
+    throw new Error("Not signed in");
+  }
   if (res.status === 204) return null;
   const data = await res.json();
   if (!res.ok) throw new Error(data.detail || "Request failed");
   return data;
+}
+
+function setToken(value) {
+  authToken = value || "";
+  if (authToken) localStorage.setItem(TOKEN_KEY, authToken);
+  else localStorage.removeItem(TOKEN_KEY);
+}
+
+function showAuth(mode, message) {
+  const screen = $("#auth-screen");
+  if (!screen) return;
+  screen.classList.remove("hidden");
+  $("#app").classList.add("hidden");
+  $("#login-form").classList.toggle("hidden", mode !== "login");
+  $("#setup-form").classList.toggle("hidden", mode !== "setup");
+  $("#auth-hint").textContent =
+    mode === "setup" ? "أول تشغيل: أنشئ الحساب" : "سجّل الدخول للمتابعة";
+  const error = $("#auth-error");
+  error.textContent = message || "";
+  error.classList.toggle("hidden", !message);
+}
+
+function hideAuth() {
+  $("#auth-screen").classList.add("hidden");
+  $("#app").classList.remove("hidden");
+}
+
+function authError(message) {
+  const error = $("#auth-error");
+  error.textContent = message;
+  error.classList.remove("hidden");
+}
+
+async function login(username, password) {
+  const body = new URLSearchParams();
+  body.set("username", username);
+  body.set("password", password);
+  const res = await fetch(`${AUTH_BASE}/token`, { method: "POST", body });
+  if (res.status === 401) throw new Error("اسم المستخدم أو كلمة السر غير صحيحة");
+  if (!res.ok) throw new Error("تعذّر تسجيل الدخول");
+  return res.json();
+}
+
+async function setupAccount(setupToken, username, password) {
+  const res = await fetch(`${AUTH_BASE}/setup`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ setup_token: setupToken, username, password }),
+  });
+  if (!res.ok) {
+    let detail = "تعذّر إنشاء الحساب";
+    try {
+      const data = await res.json();
+      if (data.detail) detail = data.detail;
+    } catch (e) {}
+    throw new Error(detail);
+  }
+  return res.json();
+}
+
+async function checkAuth() {
+  try {
+    const res = await fetch(`${AUTH_BASE}/auth/status`, {
+      headers: authToken ? { Authorization: "Bearer " + authToken } : {},
+    });
+    const status = await res.json();
+    if (status.authenticated) {
+      hideAuth();
+      return true;
+    }
+    showAuth(status.needs_setup ? "setup" : "login");
+  } catch (e) {
+    showAuth("login", "تعذّر الاتصال بالخادم");
+  }
+  return false;
 }
 
 function fmt(n) {
@@ -501,6 +589,36 @@ async function exportCSV() {
   a.click();
 }
 
+function bindAuthEvents() {
+  $("#login-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const data = await login($("#login-username").value.trim(), $("#login-password").value);
+      setToken(data.access_token);
+      hideAuth();
+      init();
+    } catch (error) {
+      authError(error.message);
+    }
+  });
+
+  $("#setup-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    try {
+      const data = await setupAccount(
+        $("#setup-token").value.trim(),
+        $("#setup-username").value.trim(),
+        $("#setup-password").value
+      );
+      setToken(data.access_token);
+      hideAuth();
+      init();
+    } catch (error) {
+      authError(error.message);
+    }
+  });
+}
+
 // Init
 function init() {
   loadCategories();
@@ -525,7 +643,11 @@ function bindEvents() {
   $("#export-csv").addEventListener("click", exportCSV);
   $("#categories-btn").addEventListener("click", openCategoriesManager);
   $("#budgets-btn").addEventListener("click", openBudgetsManager);
-  $("#logout-btn").addEventListener("click", () => { localStorage.clear(); window.location.reload(); });
+  $("#logout-btn").addEventListener("click", () => {
+    setToken("");
+    localStorage.clear();
+    window.location.reload();
+  });
 
   $(".modal-close").addEventListener("click", closeModal);
   $("#modal-overlay").addEventListener("click", (e) => {
@@ -536,4 +658,7 @@ function bindEvents() {
   $("#txn-date").value = now.toISOString().split("T")[0];
 }
 
-init();
+bindAuthEvents();
+checkAuth().then((signedIn) => {
+  if (signedIn) init();
+});

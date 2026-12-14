@@ -1,0 +1,9 @@
+__pycache__/
+*.py[cod]
+
+# The database, its backups, the token signing key and the one-time setup token
+# are this installation's own data. money_tracker.db was committed historically;
+# it is ignored from here on so a running app cannot dirty the tree.
+database/backups/
+database/.setup_token
+database/jwt_secret
